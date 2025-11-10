@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ritmômetro Imperial</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#8B0000',
+                        imperial: '#C0A86B',
+                        mech: '#2A4B7C'
+                    },
+                    fontFamily: {
+                        'warhammer': ['Orbitron', 'sans-serif'],
+                        'gothic': ['UnifrakturMaguntia', 'cursive']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), 
+                        url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="%23000"/><path d="M50,10 L60,40 L90,40 L65,60 L75,90 L50,70 L25,90 L35,60 L10,40 L40,40 Z" fill="%238B0000" opacity="0.1"/></svg>');
+            background-size: 200px;
+            overflow-x: hidden;
+        }
+        
+        .warhammer-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.1;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(139, 0, 0, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(192, 168, 107, 0.2) 0%, transparent 50%);
+        }
+        
+        .scan-line {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,0.03) 50%, rgba(255,255,255,0) 100%);
+            background-size: 100% 4px;
+            z-index: 100;
+            pointer-events: none;
+            animation: scan 2s linear infinite;
+        }
+        
+        @keyframes scan {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100%); }
+        }
+        
+        .pulse {
+            animation: pulse 0.5s ease-in-out;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .beat-indicator {
+            transition: all 0.05s ease-out;
+            background: radial-gradient(circle, rgba(192,168,107,0.7) 0%, rgba(139,0,0,0.7) 100%);
+            border: 1px solid #C0A86B;
+            box-shadow: 0 0 5px rgba(192, 168, 107, 0.5);
+        }
+        
+        .beat-active {
+            transform: scale(1.3);
+            opacity: 1 !important;
+            box-shadow: 0 0 15px #C0A86B, 0 0 30px #8B0000;
+            background: radial-gradient(circle, #C0A86B 0%, #8B0000 100%);
+        }
+        
+        .panel {
+            background: linear-gradient(145deg, #1a1a1a 0%, #0a0a0a 100%);
+            border: 1px solid #8B0000;
+            box-shadow: 0 0 10px rgba(139, 0, 0, 0.5),
+                        inset 0 0 10px rgba(192, 168, 107, 0.1);
+        }
+        
+        .button-warhammer {
+            background: linear-gradient(to bottom, #2A2A2A 0%, #0A0A0A 100%);
+            border: 1px solid #8B0000;
+            color: #C0A86B;
+            text-shadow: 0 0 5px rgba(192, 168, 107, 0.7);
+            box-shadow: 0 0 5px rgba(139, 0, 0, 0.5);
+            transition: all 0.2s;
+        }
+        
+        .button-warhammer:hover {
+            box-shadow: 0 0 15px rgba(139, 0, 0, 0.8);
+            transform: translateY(-2px);
+        }
+        
+        .button-warhammer.active {
+            background: linear-gradient(to bottom, #8B0000 0%, #5A0000 100%);
+            box-shadow: 0 0 15px rgba(139, 0, 0, 0.8);
+        }
+        
+        .input-field {
+            background: #0A0A0A;
+            border: 1px solid #8B0000;
+            color: #C0A86B;
+            font-family: 'Orbitron', monospace;
+        }
+        
+        .input-field:focus {
+            box-shadow: 0 0 10px rgba(139, 0, 0, 0.5);
+        }
+        
+        .slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            background: #0A0A0A;
+            border: 1px solid #8B0000;
+            border-radius: 4px;
+            outline: none;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #C0A86B;
+            border: 1px solid #8B0000;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 5px rgba(192, 168, 107, 0.7);
+        }
+        
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #C0A86B;
+            border: 1px solid #8B0000;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 5px rgba(192, 168, 107, 0.7);
+        }
+        
+        .aquila {
+            font-family: 'UnifrakturMaguntia', cursive;
+            text-shadow: 0 0 10px #8B0000;
+        }
+        
+        .floating-skull {
+            position: absolute;
+            font-size: 2rem;
+            opacity: 0.1;
+            animation: float 15s infinite linear;
+        }
+        
+        @keyframes float {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(100px, 50px) rotate(90deg); }
+            50% { transform: translate(50px, 100px) rotate(180deg); }
+            75% { transform: translate(-50px, 50px) rotate(270deg); }
+            100% { transform: translate(0, 0) rotate(360deg); }
+        }
+        
+        .glitch {
+            position: relative;
+        }
+        
+        .glitch::before, .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .glitch::before {
+            left: 2px;
+            text-shadow: -2px 0 #2A4B7C;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim 5s infinite linear alternate-reverse;
+        }
+        
+        .glitch::after {
+            left: -2px;
+            text-shadow: -2px 0 #8B0000;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim2 5s infinite linear alternate-reverse;
+        }
+        
+        @keyframes glitch-anim {
+            0% { clip: rect(31px, 9999px, 17px, 0); }
+            5% { clip: rect(56px, 9999px, 30px, 0); }
+            10% { clip: rect(17px, 9999px, 50px, 0); }
+            15% { clip: rect(27px, 9999px, 38px, 0); }
+            20% { clip: rect(87px, 9999px, 28px, 0); }
+            25% { clip: rect(80px, 9999px, 78px, 0); }
+            30% { clip: rect(70px, 9999px, 98px, 0); }
+            35% { clip: rect(93px, 9999px, 54px, 0); }
+            40% { clip: rect(64px, 9999px, 44px, 0); }
+            45% { clip: rect(29px, 9999px, 33px, 0); }
+            50% { clip: rect(45px, 9999px, 85px, 0); }
+            55% { clip: rect(16px, 9999px, 49px, 0); }
+            60% { clip: rect(73px, 9999px, 45px, 0); }
+            65% { clip: rect(64px, 9999px, 90px, 0); }
+            70% { clip: rect(64px, 9999px, 28px, 0); }
+            75% { clip: rect(49px, 9999px, 23px, 0); }
+            80% { clip: rect(26px, 9999px, 74px, 0); }
+            85% { clip: rect(61px, 9999px, 47px, 0); }
+            90% { clip: rect(42px, 9999px, 89px, 0); }
+            95% { clip: rect(24px, 9999px, 36px, 0); }
+            100% { clip: rect(82px, 9999px, 40px, 0); }
+        }
+        
+        @keyframes glitch-anim2 {
+            0% { clip: rect(24px, 9999px, 85px, 0); }
+            5% { clip: rect(42px, 9999px, 100px, 0); }
+            10% { clip: rect(58px, 9999px, 60px, 0); }
+            15% { clip: rect(33px, 9999px, 87px, 0); }
+            20% { clip: rect(73px, 9999px, 27px, 0); }
+            25% { clip: rect(16px, 9999px, 71px, 0); }
+            30% { clip: rect(66px, 9999px, 31px, 0); }
+            35% { clip: rect(86px, 9999px, 73px, 0); }
+            40% { clip: rect(91px, 9999px, 83px, 0); }
+            45% { clip: rect(11px, 9999px, 14px, 0); }
+            50% { clip: rect(84px, 9999px, 40px, 0); }
+            55% { clip: rect(27px, 9999px, 87px, 0); }
+            60% { clip: rect(63px, 9999px, 81px, 0); }
+            65% { clip: rect(78px, 9999px, 35px, 0); }
+            70% { clip: rect(14px, 9999px, 68px, 0); }
+            75% { clip: rect(21px, 9999px, 34px, 0); }
+            80% { clip: rect(28px, 9999px, 67px, 0); }
+            85% { clip: rect(75px, 9999px, 14px, 0); }
+            90% { clip: rect(39px, 9999px, 34px, 0); }
+            95% { clip: rect(29px, 9999px, 13px, 0); }
+            100% { clip: rect(68px, 9999px, 90px, 0); }
+        }
+    </style>
+</head>
+<body class="text-imperial font-warhammer min-h-screen transition-colors">
+    <!-- Background Elements -->
+    <div class="warhammer-bg"></div>
+    <div class="scan-line"></div>
+    
+    <!-- Floating Skulls -->
+    <div class="floating-skull" style="top: 10%; left: 5%;">💀</div>
+    <div class="floating-skull" style="top: 20%; left: 90%;">💀</div>
+    <div class="floating-skull" style="top: 80%; left: 15%;">💀</div>
+    <div class="floating-skull" style="top: 60%; left: 85%;">💀</div>
+    <div class="floating-skull" style="top: 40%; left: 10%;">💀</div>
+
+    <div class="container mx-auto px-4 py-8 max-w-4xl relative z-10">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-5xl font-black mb-2 glitch" data-text="RITMÔMETRO IMPERIAL">
+                RITMÔMETRO IMPERIAL
+            </h1>
+            <p class="text-xl mb-4 text-gray-400">Para a sincronização das marchas do Império</p>
+            <div class="aquila text-3xl mb-2">⛤</div>
+            <p class="text-gray-500 italic">"No ritmo da batida, reside a força do Imperador"</p>
+        </div>
+
+        <!-- Mode Selection -->
+        <div class="panel rounded-xl p-6 mb-6">
+            <label class="block text-lg font-bold mb-3 text-imperial">Modus Operandi</label>
+            <div class="grid grid-cols-3 gap-3">
+                <button id="modeSimple" class="mode-btn button-warhammer px-4 py-3 rounded-lg font-bold transition-all active">
+                    MARCHA<br><span class="text-xs">Simplex</span>
+                </button>
+                <button id="modePoly" class="mode-btn button-warhammer px-4 py-3 rounded-lg font-bold transition-all">
+                    POLYRITMIA<br><span class="text-xs">Hereticus</span>
+                </button>
+                <button id="modeSeq" class="mode-btn button-warhammer px-4 py-3 rounded-lg font-bold transition-all">
+                    SEQUÊNCIA<br><span class="text-xs">Imperialis</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Simple Mode -->
+        <div id="simpleMode" class="mode-content panel rounded-xl p-6 mb-6">
+            <h2 class="text-2xl font-bold mb-4 text-imperial">Marcha Simplex</h2>
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-lg font-bold mb-2">Numerador</label>
+                    <input type="number" id="simpleTop" value="4" min="1" max="64"
+                           class="input-field w-full px-4 py-2 rounded-lg focus:ring-2 focus:ring-primary outline-none">
+                </div>
+                <div>
+                    <label class="block text-lg font-bold mb-2">Denominador</label>
+                    <select id="simpleBottom" class="input-field w-full px-4 py-2 rounded-lg focus:ring-2 focus:ring-primary outline-none">
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="4" selected>4</option>
+                        <option value="8">8</option>
+                        <option value="16">16</option>
+                        <option value="32">32</option>
+                    </select>
+                </div>
+            </div>
+            <div id="simpleBeats" class="flex flex-wrap gap-2 mb-4 justify-center"></div>
+        </div>
+
+        <!-- Polyrhythm Mode -->
+        <div id="polyMode" class="mode-content hidden panel rounded-xl p-6 mb-6">
+            <h2 class="text-2xl font-bold mb-4 text-imperial">Poliritmia Hereticus</h2>
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="panel rounded-lg p-4">
+                    <h3 class="font-bold mb-3 text-blue-400">Ritmo Primaris</h3>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="block text-sm mb-1">Numerador</label>
+                            <input type="number" id="poly1Top" value="3" min="1" max="64"
+                                   class="input-field w-full px-3 py-2 rounded focus:ring-2 focus:ring-primary outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm mb-1">Denominador</label>
+                            <select id="poly1Bottom" class="input-field w-full px-3 py-2 rounded focus:ring-2 focus:ring-primary outline-none">
+                                <option value="4" selected>4</option>
+                                <option value="8">8</option>
+                                <option value="16">16</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="poly1Beats" class="flex flex-wrap gap-2 justify-center"></div>
+                </div>
+                <div class="panel rounded-lg p-4">
+                    <h3 class="font-bold mb-3 text-purple-400">Ritmo Secundus</h3>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="block text-sm mb-1">Numerador</label>
+                            <input type="number" id="poly2Top" value="5" min="1" max="64"
+                                   class="input-field w-full px-3 py-2 rounded focus:ring-2 focus:ring-primary outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm mb-1">Denominador</label>
+                            <select id="poly2Bottom" class="input-field w-full px-3 py-2 rounded focus:ring-2 focus:ring-primary outline-none">
+                                <option value="4" selected>4</option>
+                                <option value="8">8</option>
+                                <option value="16">16</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="poly2Beats" class="flex flex-wrap gap-2 justify-center"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sequence Mode -->
+        <div id="seqMode" class="mode-content hidden panel rounded-xl p-6 mb-6">
+            <h2 class="text-2xl font-bold mb-4 text-imperial">Sequência Imperialis</h2>
+            <div class="mb-4">
+                <label class="block text-lg font-bold mb-2">Adicionar Compasso</label>
+                <div class="flex gap-2">
+                    <input type="number" id="seqTop" value="4" min="1" max="64" placeholder="Numerador"
+                           class="input-field flex-1 px-4 py-2 rounded-lg focus:ring-2 focus:ring-primary outline-none">
+                    <select id="seqBottom" class="input-field px-4 py-2 rounded-lg focus:ring-2 focus:ring-primary outline-none">
+                        <option value="4" selected>4</option>
+                        <option value="8">8</option>
+                        <option value="16">16</option>
+                    </select>
+                    <button id="addSeqBtn" class="button-warhammer px-6 py-2 rounded-lg font-bold hover:bg-opacity-90 transition-all">
+                        Adicionar
+                    </button>
+                </div>
+            </div>
+            <div id="seqList" class="space-y-2 mb-4"></div>
+            <div id="seqBeats" class="flex flex-wrap gap-2 justify-center"></div>
+        </div>
+
+        <!-- BPM and Controls -->
+        <div class="panel rounded-xl p-6 mb-6">
+            <div class="mb-4">
+                <label class="block text-lg font-bold mb-2">BPM Imperial: <span id="bpmValue" class="text-imperial">120</span></label>
+                <input type="range" id="bpmSlider" min="30" max="300" value="120"
+                       class="slider">
+            </div>
+            <div class="flex gap-4">
+                <button id="playBtn" class="flex-1 px-6 py-4 button-warhammer active rounded-lg font-bold text-lg hover:bg-opacity-90 transition-all shadow-lg pulse">
+                    ▶ INICIAR RITUAL
+                </button>
+                <button id="stopBtn" class="flex-1 px-6 py-4 bg-gray-800 text-gray-400 rounded-lg font-bold text-lg hover:bg-gray-700 transition-all" disabled>
+                    ■ CESSAR RITUAL
+                </button>
+            </div>
+        </div>
+
+        <!-- Info -->
+        <div class="panel border border-mech rounded-xl p-4">
+            <h3 class="font-bold mb-2 text-mech">Manuale Imperialis:</h3>
+            <ul class="text-sm text-gray-400 space-y-1">
+                <li><strong>Marcha Simplex:</strong> Um compasso imperial (ex: 31/16, 7/8)</li>
+                <li><strong>Poliritmia Hereticus:</strong> Dois ritmos caóticos simultâneos (ex: 5:9)</li>
+                <li><strong>Sequência Imperialis:</strong> Vários compassos em loop sagrado (ex: 4/4 → 3/4 → 9/8)</li>
+            </ul>
+        </div>
+        
+        <!-- Imperial Seal -->
+        <div class="text-center mt-8">
+            <div class="aquila text-2xl inline-block bg-black p-4 rounded-full border border-imperial">⛤</div>
+            <p class="text-xs text-gray-600 mt-2">Adeptus Mechanicus - Departamento de Ritmos Sagrados</p>
+        </div>
+    </div>
+
+    <script>
+        // Dark mode setup
+        document.documentElement.classList.add('dark');
+
+        // Audio Context
+        let audioCtx = null;
+        let isPlaying = false;
+        let currentMode = 'simple';
+        let currentBeat = { simple: 0, poly1: 0, poly2: 0, seq: 0 };
+        let sequence = [];
+        let seqIndex = 0;
+        let schedulerTimer = null;
+        let nextNoteTime = 0;
+        const scheduleAheadTime = 0.1;
+        const lookahead = 25.0;
+
+        // Initialize Audio Context on first user interaction
+        function initAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // Play click sound - Warhammer themed
+        function playClick(time, isAccent = false, frequency = 800) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const filter = audioCtx.createBiquadFilter();
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            // Warhammer-style sounds
+            if (isAccent) {
+                osc.frequency.value = frequency;
+                filter.type = 'lowpass';
+                filter.frequency.value = 1000;
+            } else {
+                osc.frequency.value = frequency * 0.6;
+                filter.type = 'bandpass';
+                filter.frequency.value = 600;
+            }
+
+            osc.type = 'square';
+
+            gain.gain.setValueAtTime(isAccent ? 0.4 : 0.2, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.1);
+
+            osc.start(time);
+            osc.stop(time + 0.1);
+            
+            // Add visual effect
+            document.querySelector('.aquila').classList.add('pulse');
+            setTimeout(() => {
+                document.querySelector('.aquila').classList.remove('pulse');
+            }, 200);
+        }
+
+        // Update beat indicators
+        function updateBeatIndicator(containerId, beatIndex, total) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            const indicators = container.children;
+            for (let i = 0; i < indicators.length; i++) {
+                indicators[i].classList.remove('beat-active');
+                indicators[i].style.opacity = '0.3';
+            }
+            if (beatIndex < indicators.length) {
+                indicators[beatIndex].classList.add('beat-active');
+                indicators[beatIndex].style.opacity = '1';
+            }
+        }
+
+        // Create beat indicators - Warhammer themed
+        function createBeatIndicators(containerId, count, color = 'beat-indicator') {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            for (let i = 0; i < count; i++) {
+                const div = document.createElement('div');
+                div.className = `beat-indicator w-10 h-10 rounded-full ${color} opacity-30 flex items-center justify-center`;
+                div.innerHTML = '⛤';
+                container.appendChild(div);
+            }
+        }
+
+        // Scheduler
+        function scheduler() {
+            while (nextNoteTime < audioCtx.currentTime + scheduleAheadTime) {
+                scheduleNote(nextNoteTime);
+                nextNote();
+            }
+        }
+
+        function scheduleNote(time) {
+            if (currentMode === 'simple') {
+                const top = parseInt(document.getElementById('simpleTop').value);
+                const isAccent = currentBeat.simple === 0;
+                playClick(time, isAccent);
+                setTimeout(() => updateBeatIndicator('simpleBeats', currentBeat.simple, top),
+                          (time - audioCtx.currentTime) * 1000);
+            } else if (currentMode === 'poly') {
+                const top1 = parseInt(document.getElementById('poly1Top').value);
+                const top2 = parseInt(document.getElementById('poly2Top').value);
+
+                // Schedule rhythm 1
+                if (currentBeat.poly1 !== null) {
+                    const isAccent1 = currentBeat.poly1 === 0;
+                    playClick(time, isAccent1, 900);
+                    setTimeout(() => updateBeatIndicator('poly1Beats', currentBeat.poly1, top1),
+                              (time - audioCtx.currentTime) * 1000);
+                }
+
+                // Schedule rhythm 2
+                if (currentBeat.poly2 !== null) {
+                    const isAccent2 = currentBeat.poly2 === 0;
+                    playClick(time, isAccent2, 600);
+                    setTimeout(() => updateBeatIndicator('poly2Beats', currentBeat.poly2, top2),
+                              (time - audioCtx.currentTime) * 1000);
+                }
+            } else if (currentMode === 'seq') {
+                if (sequence.length === 0) return;
+
+                const currentSig = sequence[seqIndex];
+                const isAccent = currentBeat.seq === 0;
+                playClick(time, isAccent);
+                setTimeout(() => updateBeatIndicator('seqBeats', currentBeat.seq, currentSig.top),
+                          (time - audioCtx.currentTime) * 1000);
+            }
+        }
+
+        function nextNote() {
+            const bpm = parseInt(document.getElementById('bpmSlider').value);
+
+            if (currentMode === 'simple') {
+                const top = parseInt(document.getElementById('simpleTop').value);
+                const bottom = parseInt(document.getElementById('simpleBottom').value);
+                const secondsPerBeat = 60.0 / bpm * (4.0 / bottom);
+
+                currentBeat.simple = (currentBeat.simple + 1) % top;
+                nextNoteTime += secondsPerBeat;
+            } else if (currentMode === 'poly') {
+                const top1 = parseInt(document.getElementById('poly1Top').value);
+                const bottom1 = parseInt(document.getElementById('poly1Bottom').value);
+                const top2 = parseInt(document.getElementById('poly2Top').value);
+                const bottom2 = parseInt(document.getElementById('poly2Bottom').value);
+
+                // Calculate when each rhythm's next beat should occur
+                const secondsPerBeat1 = 60.0 / bpm * (4.0 / bottom1);
+                const secondsPerBeat2 = 60.0 / bpm * (4.0 / bottom2);
+
+                const nextTime1 = currentBeat.poly1 === null ? 0 :
+                                 (currentBeat.poly1 + 1) * secondsPerBeat1;
+                const nextTime2 = currentBeat.poly2 === null ? 0 :
+                                 (currentBeat.poly2 + 1) * secondsPerBeat2;
+
+                // Determine which rhythm plays next
+                if (currentBeat.poly1 === null || nextTime1 <= nextTime2) {
+                    currentBeat.poly1 = currentBeat.poly1 === null ? 0 : (currentBeat.poly1 + 1) % top1;
+                    currentBeat.poly2 = null;
+                    nextNoteTime += secondsPerBeat1;
+                } else {
+                    currentBeat.poly2 = currentBeat.poly2 === null ? 0 : (currentBeat.poly2 + 1) % top2;
+                    currentBeat.poly1 = null;
+                    nextNoteTime += secondsPerBeat2;
+                }
+            } else if (currentMode === 'seq') {
+                if (sequence.length === 0) return;
+
+                const currentSig = sequence[seqIndex];
+                const secondsPerBeat = 60.0 / bpm * (4.0 / currentSig.bottom);
+
+                currentBeat.seq = (currentBeat.seq + 1) % currentSig.top;
+                if (currentBeat.seq === 0) {
+                    seqIndex = (seqIndex + 1) % sequence.length;
+                    createBeatIndicators('seqBeats', sequence[seqIndex].top, 'beat-indicator');
+                }
+                nextNoteTime += secondsPerBeat;
+            }
+        }
+
+        // Play/Stop
+        document.getElementById('playBtn').addEventListener('click', () => {
+            initAudioContext();
+
+            if (!isPlaying) {
+                isPlaying = true;
+                currentBeat = { simple: 0, poly1: 0, poly2: 0, seq: 0 };
+                seqIndex = 0;
+                nextNoteTime = audioCtx.currentTime;
+
+                schedulerTimer = setInterval(scheduler, lookahead);
+
+                document.getElementById('playBtn').disabled = true;
+                document.getElementById('stopBtn').disabled = false;
+                document.getElementById('playBtn').classList.remove('active');
+                document.getElementById('stopBtn').classList.add('bg-red-900', 'text-red-200');
+                
+                // Add glitch effect to title
+                document.querySelector('.glitch').style.animation = 'glitch-anim 0.5s infinite';
+            }
+        });
+
+        document.getElementById('stopBtn').addEventListener('click', () => {
+            if (isPlaying) {
+                isPlaying = false;
+                clearInterval(schedulerTimer);
+
+                document.getElementById('playBtn').disabled = false;
+                document.getElementById('stopBtn').disabled = true;
+                document.getElementById('playBtn').classList.add('active');
+                document.getElementById('stopBtn').classList.remove('bg-red-900', 'text-red-200');
+                
+                // Remove glitch effect
+                document.querySelector('.glitch').style.animation = 'none';
+
+                // Reset indicators
+                updateBeatIndicator('simpleBeats', -1, 0);
+                updateBeatIndicator('poly1Beats', -1, 0);
+                updateBeatIndicator('poly2Beats', -1, 0);
+                updateBeatIndicator('seqBeats', -1, 0);
+            }
+        });
+
+        // BPM Slider
+        document.getElementById('bpmSlider').addEventListener('input', (e) => {
+            document.getElementById('bpmValue').textContent = e.target.value;
+        });
+
+        // Mode switching
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.mode-btn').forEach(b => {
+                    b.classList.remove('active');
+                });
+                e.target.classList.add('active');
+
+                document.querySelectorAll('.mode-content').forEach(c => c.classList.add('hidden'));
+
+                if (e.target.id === 'modeSimple') {
+                    currentMode = 'simple';
+                    document.getElementById('simpleMode').classList.remove('hidden');
+                    updateSimpleBeats();
+                } else if (e.target.id === 'modePoly') {
+                    currentMode = 'poly';
+                    document.getElementById('polyMode').classList.remove('hidden');
+                    updatePolyBeats();
+                } else if (e.target.id === 'modeSeq') {
+                    currentMode = 'seq';
+                    document.getElementById('seqMode').classList.remove('hidden');
+                    updateSeqDisplay();
+                }
+            });
+        });
+
+        // Update simple mode beats
+        function updateSimpleBeats() {
+            const top = parseInt(document.getElementById('simpleTop').value);
+            createBeatIndicators('simpleBeats', top);
+        }
+
+        document.getElementById('simpleTop').addEventListener('input', updateSimpleBeats);
+        document.getElementById('simpleBottom').addEventListener('change', updateSimpleBeats);
+
+        // Update poly mode beats
+        function updatePolyBeats() {
+            const top1 = parseInt(document.getElementById('poly1Top').value);
+            const top2 = parseInt(document.getElementById('poly2Top').value);
+            createBeatIndicators('poly1Beats', top1);
+            createBeatIndicators('poly2Beats', top2);
+        }
+
+        document.getElementById('poly1Top').addEventListener('input', updatePolyBeats);
+        document.getElementById('poly1Bottom').addEventListener('change', updatePolyBeats);
+        document.getElementById('poly2Top').addEventListener('input', updatePolyBeats);
+        document.getElementById('poly2Bottom').addEventListener('change', updatePolyBeats);
+
+        // Sequence mode
+        document.getElementById('addSeqBtn').addEventListener('click', () => {
+            const top = parseInt(document.getElementById('seqTop').value);
+            const bottom = parseInt(document.getElementById('seqBottom').value);
+
+            if (top < 1 || top > 64) return;
+
+            sequence.push({ top, bottom });
+            updateSeqDisplay();
+        });
+
+        function updateSeqDisplay() {
+            const list = document.getElementById('seqList');
+            list.innerHTML = '';
+
+            if (sequence.length === 0) {
+                list.innerHTML = '<p class="text-gray-500 dark:text-gray-400 text-sm italic">Nenhum compasso imperial adicionado</p>';
+                document.getElementById('seqBeats').innerHTML = '';
+                return;
+            }
+
+            sequence.forEach((sig, index) => {
+                const div = document.createElement('div');
+                div.className = 'flex items-center justify-between panel rounded-lg p-3';
+                div.innerHTML = `
+                    <span class="font-mono font-bold text-lg">${sig.top}/${sig.bottom}</span>
+                    <button class="remove-seq px-3 py-1 button-warhammer rounded hover:bg-red-600 transition-all text-sm" data-index="${index}">
+                        PURGAR
+                    </button>
+                `;
+                list.appendChild(div);
+            });
+
+            // Add remove listeners
+            document.querySelectorAll('.remove-seq').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const index = parseInt(e.target.dataset.index);
+                    sequence.splice(index, 1);
+                    updateSeqDisplay();
+                });
+            });
+
+            // Update beat indicators for first measure
+            if (sequence.length > 0) {
+                createBeatIndicators('seqBeats', sequence[0].top);
+            }
+        }
+
+        // Initialize
+        updateSimpleBeats();
+        updatePolyBeats();
+        updateSeqDisplay();
+        
+        // Add random glitch effect occasionally
+        setInterval(() => {
+            if (isPlaying && Math.random() < 0.1) {
+                document.querySelector('.glitch').style.animation = 'glitch-anim 0.3s';
+                setTimeout(() => {
+                    if (isPlaying) {
+                        document.querySelector('.glitch').style.animation = 'glitch-anim 0.5s infinite';
+                    }
+                }, 300);
+            }
+        }, 5000);
+    </script>
+</body>
+</html>
