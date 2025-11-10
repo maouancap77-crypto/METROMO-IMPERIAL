@@ -252,6 +252,11 @@
             95% { clip: rect(29px, 9999px, 13px, 0); }
             100% { clip: rect(68px, 9999px, 90px, 0); }
         }
+        
+        .current-measure {
+            border: 2px solid #C0A86B;
+            box-shadow: 0 0 10px rgba(192, 168, 107, 0.5);
+        }
     </style>
 </head>
 <body class="text-imperial font-warhammer min-h-screen transition-colors">
@@ -380,8 +385,16 @@
                     </button>
                 </div>
             </div>
-            <div id="seqList" class="space-y-2 mb-4"></div>
-            <div id="seqBeats" class="flex flex-wrap gap-2 justify-center"></div>
+            <div id="seqList" class="space-y-2 mb-4 max-h-40 overflow-y-auto p-2"></div>
+            <div class="mb-4">
+                <div class="flex justify-between items-center mb-2">
+                    <label class="block text-lg font-bold text-imperial">Compasso Atual: <span id="currentMeasure">1</span>/<span id="totalMeasures">0</span></label>
+                    <button id="clearSeqBtn" class="button-warhammer px-4 py-1 rounded text-sm bg-red-900 border-red-700">
+                        Limpar Tudo
+                    </button>
+                </div>
+                <div id="seqBeats" class="flex flex-wrap gap-2 justify-center"></div>
+            </div>
         </div>
 
         <!-- BPM and Controls -->
@@ -545,8 +558,12 @@
                 const currentSig = sequence[seqIndex];
                 const isAccent = currentBeat.seq === 0;
                 playClick(time, isAccent);
-                setTimeout(() => updateBeatIndicator('seqBeats', currentBeat.seq, currentSig.top),
-                          (time - audioCtx.currentTime) * 1000);
+                
+                // Update current measure display
+                setTimeout(() => {
+                    updateBeatIndicator('seqBeats', currentBeat.seq, currentSig.top);
+                    document.getElementById('currentMeasure').textContent = seqIndex + 1;
+                }, (time - audioCtx.currentTime) * 1000);
             }
         }
 
@@ -594,10 +611,23 @@
                 currentBeat.seq = (currentBeat.seq + 1) % currentSig.top;
                 if (currentBeat.seq === 0) {
                     seqIndex = (seqIndex + 1) % sequence.length;
-                    createBeatIndicators('seqBeats', sequence[seqIndex].top, 'beat-indicator');
+                    createBeatIndicators('seqBeats', sequence[seqIndex].top);
+                    highlightCurrentMeasure();
                 }
                 nextNoteTime += secondsPerBeat;
             }
+        }
+
+        // Highlight current measure in sequence list
+        function highlightCurrentMeasure() {
+            const measureItems = document.querySelectorAll('.measure-item');
+            measureItems.forEach((item, index) => {
+                if (index === seqIndex) {
+                    item.classList.add('current-measure');
+                } else {
+                    item.classList.remove('current-measure');
+                }
+            });
         }
 
         // Play/Stop
@@ -609,6 +639,12 @@
                 currentBeat = { simple: 0, poly1: 0, poly2: 0, seq: 0 };
                 seqIndex = 0;
                 nextNoteTime = audioCtx.currentTime;
+
+                // Initialize sequence display if in sequence mode
+                if (currentMode === 'seq' && sequence.length > 0) {
+                    createBeatIndicators('seqBeats', sequence[0].top);
+                    highlightCurrentMeasure();
+                }
 
                 schedulerTimer = setInterval(scheduler, lookahead);
 
@@ -640,6 +676,12 @@
                 updateBeatIndicator('poly1Beats', -1, 0);
                 updateBeatIndicator('poly2Beats', -1, 0);
                 updateBeatIndicator('seqBeats', -1, 0);
+                
+                // Reset sequence display
+                if (currentMode === 'seq') {
+                    document.getElementById('currentMeasure').textContent = '1';
+                    highlightCurrentMeasure();
+                }
             }
         });
 
@@ -701,9 +743,21 @@
             const top = parseInt(document.getElementById('seqTop').value);
             const bottom = parseInt(document.getElementById('seqBottom').value);
 
-            if (top < 1 || top > 64) return;
+            if (top < 1 || top > 64) {
+                alert('O numerador deve estar entre 1 e 64!');
+                return;
+            }
 
             sequence.push({ top, bottom });
+            updateSeqDisplay();
+            
+            // Reset input fields
+            document.getElementById('seqTop').value = '4';
+            document.getElementById('seqBottom').value = '4';
+        });
+
+        document.getElementById('clearSeqBtn').addEventListener('click', () => {
+            sequence = [];
             updateSeqDisplay();
         });
 
@@ -711,17 +765,24 @@
             const list = document.getElementById('seqList');
             list.innerHTML = '';
 
+            // Update total measures
+            document.getElementById('totalMeasures').textContent = sequence.length;
+
             if (sequence.length === 0) {
-                list.innerHTML = '<p class="text-gray-500 dark:text-gray-400 text-sm italic">Nenhum compasso imperial adicionado</p>';
+                list.innerHTML = '<p class="text-gray-500 dark:text-gray-400 text-sm italic text-center p-4">Nenhum compasso imperial adicionado</p>';
                 document.getElementById('seqBeats').innerHTML = '';
+                document.getElementById('currentMeasure').textContent = '1';
                 return;
             }
 
             sequence.forEach((sig, index) => {
                 const div = document.createElement('div');
-                div.className = 'flex items-center justify-between panel rounded-lg p-3';
+                div.className = `measure-item flex items-center justify-between panel rounded-lg p-3 ${index === 0 ? 'current-measure' : ''}`;
                 div.innerHTML = `
-                    <span class="font-mono font-bold text-lg">${sig.top}/${sig.bottom}</span>
+                    <div class="flex items-center">
+                        <span class="font-mono font-bold text-lg mr-3">${index + 1}.</span>
+                        <span class="font-mono font-bold text-xl">${sig.top}/${sig.bottom}</span>
+                    </div>
                     <button class="remove-seq px-3 py-1 button-warhammer rounded hover:bg-red-600 transition-all text-sm" data-index="${index}">
                         PURGAR
                     </button>
@@ -735,13 +796,17 @@
                     const index = parseInt(e.target.dataset.index);
                     sequence.splice(index, 1);
                     updateSeqDisplay();
+                    
+                    // Reset playback if active
+                    if (isPlaying && currentMode === 'seq') {
+                        document.getElementById('stopBtn').click();
+                    }
                 });
             });
 
             // Update beat indicators for first measure
-            if (sequence.length > 0) {
-                createBeatIndicators('seqBeats', sequence[0].top);
-            }
+            createBeatIndicators('seqBeats', sequence[0].top);
+            highlightCurrentMeasure();
         }
 
         // Initialize
